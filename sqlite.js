@@ -220,12 +220,22 @@ function updatePaymentByQRCode(discordId, qrCode) {
     }
 }
 
+const japanYearMonth = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric' });
+
+function currentFiscalYear() {
+    const parts = japanYearMonth.formatToParts(new Date());
+    const year = Number(parts.find(part => part.type === 'year').value);
+    const month = Number(parts.find(part => part.type === 'month').value);
+    return month < 4 ? year - 1 : year;
+}
+
 // Reuse canvases and render sequentially to bound native image memory.
 async function generateQRCodes(rows, outputDir = './qrcodes') {
     const path = require('node:path');
     const { pipeline } = require('node:stream/promises');
     fs.mkdirSync(outputDir, { recursive: true });
     const generatedFiles = [];
+    const fiscalYear = currentFiscalYear();
     const canvas = createCanvas(1000, 400);
     const qrCanvas = createCanvas(300, 300);
     try {
@@ -238,8 +248,6 @@ async function generateQRCodes(rows, outputDir = './qrcodes') {
             ctx.font = '30px "Noto Sans CJK JP", "Yu Gothic", sans-serif';
             ctx.textAlign = 'left';
             ctx.fillText(Number(price) === 5000 ? '学部生用' : '院生用または外部生用', 50, 60);
-            const now = new Date();
-            const fiscalYear = now.getFullYear() - (now.getMonth() < 3 ? 1 : 0);
             ctx.fillText(`${fiscalYear}年度 会費`, 50, 100);
             ctx.fillText('金沢大学 CASる', 50, 140);
             ctx.fillText(`No. ${id}`, 50, 180);
@@ -296,7 +304,7 @@ async function generateCustomQRCode(outputFilePath, qrCodeData, price) {
         ctx.textAlign = 'left';
 
         // テキストを描画
-        ctx.fillText('2025年度 会費', 20, 40);
+        ctx.fillText(`${currentFiscalYear()}年度 会費`, 20, 40);
         ctx.fillText('金沢大学 CASる', 20, 80);
         ctx.fillText(`No. ${number}`, 20, 120);
         ctx.fillText(`支払額   ¥${price}`, 20, 160);

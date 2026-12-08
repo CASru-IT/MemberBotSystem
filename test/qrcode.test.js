@@ -160,3 +160,84 @@ test('unauthorized callers do not create payment codes', async () => {
     assert.equal(db.executeQuery('SELECT COUNT(*) AS n FROM QRCode', []).at(0).n, 0);
     assert.ok(!call.deferred);
 });
+
+function confirmedReset(confirm) {
+    const button = { customId: 'reset_qrcode_yes', update: confirm };
+    return interaction(0, {
+        async fetchReply() {
+            return { async awaitMessageComponent() { return button; } };
+        },
+    });
+}
+
+test('reset confirmation cannot invalidate a batch that is still being sent', async () => {
+    const reset = require('../commands/Reset_QRCode');
+    let resetReply;
+    const call = interaction(10);
+    const edit = call.editReply;
+    call.editReply = async function (payload) {
+        await edit.call(this, payload);
+        if (payload.files && !resetReply) {
+            await reset.execute(confirmedReset(async result => { resetReply = result; }));
+        }
+    };
+    await command.execute(call);
+    assert.match(resetReply.content, /完了後/);
+    assert.equal(db.executeQuery('SELECT COUNT(*) AS n FROM QRCode', [])[0].n, 10);
+    assert.equal(call.messages.flatMap(m => m.resolvedFiles).filter(f => f.name.endsWith('.png')).length, 10);
+});
+
+test('a confirmed reset blocks new issuance through image cleanup, then releases it', async t => {
+    const reset = require('../commands/Reset_QRCode');
+    fs.mkdirSync('qrcodes');
+    db.insertQRCode('none', 'OLD', 2500);
+    let overlappingReply;
+    const readDir = fs.promises.readdir.bind(fs.promises);
+    t.mock.method(fs.promises, 'readdir', async (...args) => {
+        const concurrent = interaction(1);
+        await command.execute(concurrent);
+        overlappingReply = concurrent.messages[0];
+        return readDir(...args);
+    });
+    await reset.execute(confirmedReset(async () => {}));
+    assert.match(overlappingReply.content, /完了後/);
+    assert.equal(db.executeQuery('SELECT COUNT(*) AS n FROM QRCode', [])[0].n, 0);
+    const next = interaction(1);
+    await command.execute(next);
+    assert.ok(next.messages[0].resolvedFiles.some(f => f.name.endsWith('.png')));
+});
+
+test('upload and recovery failure logs contain only safe diagnostics', async t => {
+    const logs = t.mock.method(console, 'error', () => {});
+    const failure = Object.assign(new Error('PRIVATE_MESSAGE_MARKER'), {
+        status: 403, code: 50013, url: 'https://example.invalid/PRIVATE_URL_MARKER',
+        requestBody: { files: [{ data: Buffer.from('PRIVATE_FILE_MARKER') }] },
+    });
+    await command.execute(interaction(1, { async editReply() { throw failure; } }));
+    assert.equal(logs.mock.callCount(), 2);
+    for (const entry of logs.mock.calls) {
+        const text = require('node:util').inspect(entry.arguments, { depth: null });
+        assert.doesNotMatch(text, /PRIVATE_|requestBody/);
+        assert.match(text, /403/);
+        assert.match(text, /50013/);
+    }
+});
+
+test('printed fiscal year follows April 1 in Japan and is fixed for each batch', async t => {
+    const { CanvasRenderingContext2D } = require('canvas');
+    const midnight = Date.parse('2027-04-01T00:00:00+09:00');
+    t.mock.timers.enable({ apis: ['Date'], now: midnight - 1 });
+    const labels = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    t.mock.method(CanvasRenderingContext2D.prototype, 'fillText', function (text, ...args) {
+        if (text.endsWith('年度 会費')) {
+            labels.push(text);
+            t.mock.timers.setTime(midnight);
+        }
+        return fillText.call(this, text, ...args);
+    });
+    const rows = [1, 2].map(id => ({ id, price: 2500, qr_code: 'TEST-' + id }));
+    await db.generateQRCodes(rows);
+    await db.generateQRCodes(rows.slice(0, 1));
+    assert.deepEqual(labels, ['2026年度 会費', '2026年度 会費', '2027年度 会費']);
+});

@@ -4,8 +4,9 @@ const { MessageFlags } = require('discord.js');
 const fs = require('node:fs');
 const { generateRandomString, insertQRCode, generateQRCodes } = require('../sqlite.js');
 const { isUserAllowed } = require('../allowedUsers.js');
+const { tryStartQrOperation, finishQrOperation, busyMessage } = require('../qrOperation.js');
+const { errorDiagnostics } = require('../errorDiagnostics.js');
 const MAX_COUNT = 100;
-let generating = false;
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -29,11 +30,10 @@ module.exports = {
             await interaction.reply({ content: '生成数は1〜100、金額は2500円または5000円を指定してください。', flags: MessageFlags.Ephemeral });
             return;
         }
-        if (generating) {
-            await interaction.reply({ content: '別のQRコードを生成・送信中です。完了後にもう一度実行してください。', flags: MessageFlags.Ephemeral });
+        if (!tryStartQrOperation()) {
+            await interaction.reply({ content: busyMessage, flags: MessageFlags.Ephemeral });
             return;
         }
-        generating = true;
         const rows = [];
         try {
             await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -70,7 +70,7 @@ module.exports = {
                 else await interaction.followUp({ ...payload, flags: MessageFlags.Ephemeral });
             }
         } catch (error) {
-            console.error('QRコードの生成・送信に失敗:', error);
+            console.error('QRコードの生成・送信に失敗:', errorDiagnostics(error), { firstId: rows[0]?.id, lastId: rows.at(-1)?.id });
             const recovery = rows.length
                 ? ` No. ${rows[0].id}〜${rows.at(-1).id}は登録済みです。重複発行を避けるため再実行せず、管理者に画像の再取得を依頼してください。`
                 : ' もう一度お試しください。';
@@ -79,10 +79,10 @@ module.exports = {
                 if (interaction.deferred || interaction.replied) await interaction.editReply(payload);
                 else await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
             } catch (replyError) {
-                console.error('QRコードのエラー通知に失敗:', replyError);
+                console.error('QRコードのエラー通知に失敗:', errorDiagnostics(replyError));
             }
         } finally {
-            generating = false;
+            finishQrOperation();
         }
     },
 };
