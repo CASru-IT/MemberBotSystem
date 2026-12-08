@@ -10,7 +10,8 @@ const {
 const { isUserAllowed } = require('../allowedUsers.js');
 const { DeleteAllQRCodes } = require('../sqlite.js'); // sqlite.jsからDeleteAllQRCodes関数をインポート
 
-const allowedUsersPath = 'data/allowedUsers.json';
+const { tryStartQrOperation, finishQrOperation, busyMessage } = require('../qrOperation.js');
+const { errorDiagnostics } = require('../errorDiagnostics.js');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -69,17 +70,23 @@ module.exports = {
         return;
       }
 
-      // QRコードのリセット処理をここに実装
-      await DeleteAllQRCodes();
-      await DeleteQRCodesImages();// 画像も削除
-
-      await buttonInteraction.update({
-        content: 'QRコードをリセットしました。',
-        embeds: [],
-        components: [],
-      });
+      if (!tryStartQrOperation()) {
+        await buttonInteraction.update({ content: busyMessage, embeds: [], components: [] });
+        return;
+      }
+      try {
+        await DeleteAllQRCodes();
+        await DeleteQRCodesImages();
+        await buttonInteraction.update({
+          content: 'QRコードをリセットしました。',
+          embeds: [],
+          components: [],
+        });
+      } finally {
+        finishQrOperation();
+      }
     } catch (error) {
-      console.error('reset_qrcode 実行中にエラー:', error);
+      console.error('reset_qrcode 実行中にエラー:', errorDiagnostics(error));
 
       if (interaction.replied || interaction.deferred) {
         await interaction.editReply({
@@ -117,4 +124,3 @@ async function DeleteQRCodesImages() {
     console.error('DeleteQRCodesImages error:', err);
   }
 }
-  

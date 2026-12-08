@@ -1,4 +1,5 @@
 const fs = require('fs');
+const { errorDiagnostics } = require('./errorDiagnostics.js');
 const { Client, GatewayIntentBits, Partials, ApplicationCommandType, ApplicationCommandOptionType, Collection, ModalBuilder, TextInputBuilder, ActionRowBuilder, TextInputStyle, MessageFlags } = require('discord.js');
 require('dotenv').config();
 const allowedUsersPath = 'data/allowedUsers.json';
@@ -64,7 +65,7 @@ client.on('interactionCreate', async interaction => { //メッセージを受け
     try {
         await command.execute(interaction);
     } catch (error) {
-        console.error(error);
+        console.error('コマンド実行時にエラー:', command.data.name, errorDiagnostics(error));
         const message = { content: 'コマンド実行時にエラーが発生しました', flags: MessageFlags.Ephemeral };
         try {
             if (interaction.deferred || interaction.replied) {
@@ -73,7 +74,7 @@ client.on('interactionCreate', async interaction => { //メッセージを受け
                 await interaction.reply(message);
             }
         } catch (replyError) {
-            console.error('エラー通知の送信に失敗しました:', replyError);
+            console.error('エラー通知の送信に失敗しました:', errorDiagnostics(replyError));
         }
     }
 });
