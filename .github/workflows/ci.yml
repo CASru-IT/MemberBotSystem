@@ -16,8 +16,8 @@ jobs:
       - name: Build and run formatter
         run: |
           docker buildx build \
-            --cache-from=type=gha \
-            --cache-to=type=gha,mode=max \
+            --cache-from=type=gha,scope=formatter \
+            --cache-to=type=gha,mode=max,scope=formatter \
             -t formatter --target formatter --load .
           docker run --rm -v ${{ github.workspace }}:/app formatter
 
@@ -31,7 +31,7 @@ jobs:
       - name: Build and run linter
         run: |
           docker buildx build \
-            --cache-from=type=gha \
-            --cache-to=type=gha,mode=max \
+            --cache-from=type=gha,scope=linter \
+            --cache-to=type=gha,mode=max,scope=linter \
             -t linter --target linter --load .
           docker run --rm -v ${{ github.workspace }}:/app linter
