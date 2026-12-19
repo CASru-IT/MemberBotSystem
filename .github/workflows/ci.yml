@@ -37,4 +37,5 @@ jobs:
             --cache-to=type=gha,mode=max,scope=linter \
             -t linter --target linter --load .
       - name: Run linter
+        run: |
           docker run --rm -v ${{ github.workspace }}:/app linter
