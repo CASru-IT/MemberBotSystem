@@ -4,3 +4,7 @@ node_modules
 data/
 casrudb_dump/
 qrcodes/
+docker-compose.yml
+Dockerfile
+README.md
+sample.env
