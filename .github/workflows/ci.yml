@@ -21,7 +21,7 @@ jobs:
             -t formatter --target formatter --load .
       - name: Run formatter
         run: |
-          docker run --rm -v ${{ github.workspace }}:/app formatter
+          docker run --rm -v ${{ github.workspace }}:/app -v /app/node_modules formatter
 
   lint:
     name: Lint
@@ -38,4 +38,4 @@ jobs:
             -t linter --target linter --load .
       - name: Run linter
         run: |
-          docker run --rm -v ${{ github.workspace }}:/app linter
+          docker run --rm -v ${{ github.workspace }}:/app -v /app/node_modules linter
