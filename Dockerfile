@@ -34,6 +34,22 @@ COPY package.json package-lock.json ./
 
 RUN npm ci
 
+FROM deps AS dev-deps
+
+WORKDIR /app
+
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+  --mount=type=cache,target=/var/lib/apt,sharing=locked \
+  npm ci --include=dev
+
+COPY . .
+
+FROM dev-deps AS formatter
+
+WORKDIR /app
+
+CMD ["npx", "biome", "format"]
+
 FROM base AS runner
 
 WORKDIR /app
