@@ -56,27 +56,6 @@ WORKDIR /app
 
 CMD ["npx", "biome", "lint"]
 
-FROM deps AS dev-deps
-
-WORKDIR /app
-
-RUN --mount=type=cache,target=/root/.npm \
-  npm ci --include=dev
-
-COPY . .
-
-FROM dev-deps AS formatter
-
-WORKDIR /app
-
-CMD ["npx", "biome", "format"]
-
-FROM dev-deps AS linter
-
-WORKDIR /app
-
-CMD ["npx", "biome", "lint"]
-
 FROM base AS runner
 
 WORKDIR /app
