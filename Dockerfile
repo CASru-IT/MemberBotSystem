@@ -42,8 +42,6 @@ WORKDIR /app
 RUN --mount=type=cache,target=/root/.npm \
   npm ci --include=dev
 
-COPY . .
-
 FROM dev-deps AS formatter
 
 WORKDIR /app
