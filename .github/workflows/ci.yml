@@ -13,12 +13,14 @@ jobs:
       - uses: actions/checkout@v6
       - uses: docker/setup-docker-action@v5
       - uses: docker/setup-buildx-action@v4
-      - name: Build and run formatter
+      - name: Build docker image
         run: |
           docker buildx build \
             --cache-from=type=gha,scope=formatter \
             --cache-to=type=gha,mode=max,scope=formatter \
             -t formatter --target formatter --load .
+      - name: Run formatter
+        run: |
           docker run --rm -v ${{ github.workspace }}:/app formatter
 
   lint:
@@ -28,10 +30,11 @@ jobs:
       - uses: actions/checkout@v6
       - uses: docker/setup-docker-action@v5
       - uses: docker/setup-buildx-action@v4
-      - name: Build and run linter
+      - name: Build docker image
         run: |
           docker buildx build \
             --cache-from=type=gha,scope=linter \
             --cache-to=type=gha,mode=max,scope=linter \
             -t linter --target linter --load .
+      - name: Run linter
           docker run --rm -v ${{ github.workspace }}:/app linter
