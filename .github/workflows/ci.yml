@@ -18,7 +18,7 @@ jobs:
           docker buildx build \
             --cache-from=type=gha \
             --cache-to=type=gha,mode=max \
-            -t formatter --target formatter .
+            -t formatter --target formatter --load .
           docker run --rm -v ${{ github.workspace }}:/app formatter
 
   lint:
@@ -33,5 +33,5 @@ jobs:
           docker buildx build \
             --cache-from=type=gha \
             --cache-to=type=gha,mode=max \
-            -t linter --target linter .
+            -t linter --target linter --load .
           docker run --rm -v ${{ github.workspace }}:/app linter
