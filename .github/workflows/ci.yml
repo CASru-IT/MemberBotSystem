@@ -72,6 +72,45 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: docker/setup-buildx-action@v4
+      - name: Cache var-cache-apt
+        uses: actions/cache@v6
+        id: cache-var-cache-apt
+        with:
+          path: var-cache-apt
+          key: apt-cache-${{ hashFiles('Dockerfile') }}
+      - name: Cache var-lib-apt
+        uses: actions/cache@v6
+        id: cache-var-lib-apt
+        with:
+          path: var-lib-apt
+          key: apt-lib-${{ hashFiles('Dockerfile') }}
+      - name: Cache npm-cache
+        uses: actions/cache@v6
+        id: cache-npm-cache
+        with:
+          path: npm-cache
+          key: npm-cache-${{ hashFiles('package-lock.json') }}
+      - name: Inject var-cache-apt
+        uses: reproducible-containers/buildkit-cache-dance@v3
+        with:
+          builder: ${{ steps.setup-buildx.outputs.name }}
+          cache-dir: var-cache-apt
+          dockerfile: Dockerfile
+          skip-extractions: ${{ steps.cache-var-cache-apt.outputs.cache-hit }}
+      - name: Inject var-lib-apt
+        uses: reproducible-containers/buildkit-cache-dance@v3
+        with:
+          builder: ${{ steps.setup-buildx.outputs.name }}
+          cache-dir: var-lib-apt
+          dockerfile: Dockerfile
+          skip-extractions: ${{ steps.cache-var-lib-apt.outputs.cache-hit }}
+      - name: Inject npm-cache
+        uses: reproducible-containers/buildkit-cache-dance@v3
+        with:
+          builder: ${{ steps.setup-buildx.outputs.name }}
+          cache-dir: npm-cache
+          dockerfile: Dockerfile
+          skip-extractions: ${{ steps.cache-npm-cache.outputs.cache-hit }}
       - uses: docker/build-push-action@v7
         with:
           context: ${{ github.workspace }}
