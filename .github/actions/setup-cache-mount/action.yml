@@ -1,0 +1,49 @@
+name: setup-cache-mount
+description: "Setup cache mount for docker buildx"
+inputs:
+  builder:
+    description: "The output of docker/setup-buildx-action"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Cache var-cache-apt
+      uses: actions/cache@v6
+      id: cache-var-cache-apt
+      with:
+        path: var-cache-apt
+        key: apt-cache-${{ hashFiles('Dockerfile') }}
+    - name: Cache var-lib-apt
+      uses: actions/cache@v6
+      id: cache-var-lib-apt
+      with:
+        path: var-lib-apt
+        key: apt-lib-${{ hashFiles('Dockerfile') }}
+    - name: Cache npm-cache
+      uses: actions/cache@v6
+      id: cache-npm-cache
+      with:
+        path: npm-cache
+        key: npm-cache-${{ hashFiles('package-lock.json') }}
+    - name: Inject var-cache-apt
+      uses: reproducible-containers/buildkit-cache-dance@v3
+      with:
+        builder: ${{ inputs.builder }}
+        cache-dir: var-cache-apt
+        dockerfile: Dockerfile
+        skip-extractions: ${{ steps.cache-var-cache-apt.outputs.cache-hit }}
+    - name: Inject var-lib-apt
+      uses: reproducible-containers/buildkit-cache-dance@v3
+      with:
+        builder: ${{ inputs.builder }}
+        cache-dir: var-lib-apt
+        dockerfile: Dockerfile
+        skip-extractions: ${{ steps.cache-var-lib-apt.outputs.cache-hit }}
+    - name: Inject npm-cache
+      uses: reproducible-containers/buildkit-cache-dance@v3
+      with:
+        builder: ${{ inputs.builder }}
+        cache-dir: npm-cache
+        dockerfile: Dockerfile
+        skip-extractions: ${{ steps.cache-npm-cache.outputs.cache-hit }}
