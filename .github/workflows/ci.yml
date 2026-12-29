@@ -65,6 +65,16 @@ jobs:
       - uses: ./.github/actions/setup-cache-mount
         with:
           builder: ${{ steps.setup-buildx.outputs.name }}
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}
       - uses: docker/build-push-action@v7
         with:
           context: ${{ github.workspace }}
@@ -72,3 +82,4 @@ jobs:
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           cache-from: type=gha,scope=builder
           cache-to: type=gha,mode=max,scope=builder
+          tags: ${{ steps.meta.outputs.tags }}
