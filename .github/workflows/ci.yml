@@ -79,7 +79,6 @@ jobs:
         with:
           context: ${{ github.workspace }}
           file: ${{ github.workspace }}/Dockerfile
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           cache-from: type=gha,scope=builder
           cache-to: type=gha,mode=max,scope=builder
           tags: ${{ steps.meta.outputs.tags }}
