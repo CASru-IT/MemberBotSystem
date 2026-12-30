@@ -68,7 +68,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-
 test("only requested QR images are generated and the PNG bytes are attached", async () => {
   for (let i = 0; i < 3; i++) db.insertQRCode("none", `OLD-${i}`, 2500);
   const call = interaction(2);
