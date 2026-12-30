@@ -1,4 +1,11 @@
-const { test, beforeEach, after } = require("node:test");
+import {
+  test,
+  beforeEach,
+  afterAll,
+  afterEach,
+  vi,
+  onTestFinished,
+} from "vitest";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -52,10 +59,15 @@ beforeEach(() => {
   db.DeleteAllQRCodes();
   fs.rmSync("qrcodes", { recursive: true, force: true });
 });
-after(() => {
+afterAll(() => {
   process.chdir(originalCwd);
   fs.rmSync(scratch, { recursive: true, force: true });
 });
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
 
 test("only requested QR images are generated and the PNG bytes are attached", async () => {
   for (let i = 0; i < 3; i++) db.insertQRCode("none", `OLD-${i}`, 2500);
@@ -107,8 +119,8 @@ test("image replies stay within Discord file count and size limits", async () =>
   );
 });
 
-test("file generation failure finishes the deferred reply with a recovery message", async (t) => {
-  t.mock.method(console, "error", () => {});
+test("file generation failure finishes the deferred reply with a recovery message", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
   fs.writeFileSync("qrcodes", "not a directory");
   const call = interaction(1);
   await command.execute(call);
@@ -156,8 +168,8 @@ test("concurrent commands are rejected before issuing more codes", async () => {
   assert.equal(db.executeQuery("SELECT COUNT(*) AS n FROM QRCode", [])[0].n, 1);
 });
 
-test("failed attachment upload preserves issued codes and releases the busy flag", async (t) => {
-  t.mock.method(console, "error", () => {});
+test("failed attachment upload preserves issued codes and releases the busy flag", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
   const call = interaction(1);
   const edit = call.editReply;
   call.editReply = async (payload) => {
@@ -187,7 +199,7 @@ test("PNG stream write errors reject rather than leaving the command pending", a
 });
 
 test("generated PNG can be received over HTTP and decoded by the Linux payment command", async (t) => {
-  t.mock.method(console, "log", () => {});
+  vi.spyOn(console, "log").mockImplementation(() => {});
   db.insertData(
     "pay-test",
     "test",
@@ -212,7 +224,7 @@ test("generated PNG can be received over HTTP and decoded by the Linux payment c
   });
   // @ts-expect-error
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  t.after(() => new Promise((resolve) => server.close(resolve)));
+  onTestFinished(() => new Promise((resolve) => server.close(resolve)));
   // @ts-expect-error
   const url = `http://127.0.0.1:${server.address().port}/qr.png`;
   const handlers = {};
@@ -309,7 +321,7 @@ test("a confirmed reset blocks new issuance through image cleanup, then releases
   db.insertQRCode("none", "OLD", 2500);
   let overlappingReply;
   const readDir = fs.promises.readdir.bind(fs.promises);
-  t.mock.method(fs.promises, "readdir", async (...args) => {
+  vi.spyOn(fs.promises, "readdir").mockImplementation(async (...args) => {
     const concurrent = interaction(1);
     await command.execute(concurrent);
     overlappingReply = concurrent.messages[0];
@@ -327,7 +339,7 @@ test("a confirmed reset blocks new issuance through image cleanup, then releases
 });
 
 test("upload and recovery failure logs contain only safe diagnostics", async (t) => {
-  const logs = t.mock.method(console, "error", () => {});
+  const logs = vi.spyOn(console, "error").mockImplementation(() => {});
   const failure = Object.assign(new Error("PRIVATE_MESSAGE_MARKER"), {
     status: 403,
     code: 50013,
@@ -341,9 +353,9 @@ test("upload and recovery failure logs contain only safe diagnostics", async (t)
       },
     }),
   );
-  assert.equal(logs.mock.callCount(), 2);
+  assert.equal(logs.mock.calls.length, 2);
   for (const entry of logs.mock.calls) {
-    const text = require("node:util").inspect(entry.arguments, { depth: null });
+    const text = require("node:util").inspect(entry, { depth: null });
     assert.doesNotMatch(text, /PRIVATE_|requestBody/);
     assert.match(text, /403/);
     assert.match(text, /50013/);
@@ -353,16 +365,15 @@ test("upload and recovery failure logs contain only safe diagnostics", async (t)
 test("printed fiscal year follows April 1 in Japan and is fixed for each batch", async (t) => {
   const { CanvasRenderingContext2D } = require("canvas");
   const midnight = Date.parse("2027-04-01T00:00:00+09:00");
-  t.mock.timers.enable({ apis: ["Date"], now: midnight - 1 });
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(midnight - 1);
   const labels = [];
   const fillText = CanvasRenderingContext2D.prototype.fillText;
-  t.mock.method(
-    CanvasRenderingContext2D.prototype,
-    "fillText",
+  vi.spyOn(CanvasRenderingContext2D.prototype, "fillText").mockImplementation(
     function (text, ...args) {
       if (text.endsWith("年度 会費")) {
         labels.push(text);
-        t.mock.timers.setTime(midnight);
+        vi.setSystemTime(midnight);
       }
       // @ts-expect-error
       return fillText.call(this, text, ...args);
