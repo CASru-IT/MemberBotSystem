@@ -223,6 +223,7 @@ test("generated PNG can be received over HTTP and decoded by the Linux payment c
   });
   // @ts-expect-error
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  // @ts-expect-error
   onTestFinished(() => new Promise((resolve) => server.close(resolve)));
   // @ts-expect-error
   const url = `http://127.0.0.1:${server.address().port}/qr.png`;
@@ -324,7 +325,6 @@ test("a confirmed reset blocks new issuance through image cleanup, then releases
     const concurrent = interaction(1);
     await command.execute(concurrent);
     overlappingReply = concurrent.messages[0];
-    // @ts-expect-error
     return readDir(...args);
   });
   await reset.execute(confirmedReset(async () => {}));
