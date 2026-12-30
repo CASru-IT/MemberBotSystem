@@ -66,6 +66,12 @@ WORKDIR /app
 
 CMD [ "npm", "run", "test" ]
 
+FROM dev-deps AS test-coverage
+
+WORKDIR /app
+
+CMD [ "npm", "run", "test:coverage" ]
+
 FROM base AS runner
 
 WORKDIR /app
