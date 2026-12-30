@@ -60,6 +60,12 @@ WORKDIR /app
 
 CMD ["npm", "run", "typecheck"]
 
+FROM dev-deps AS test
+
+WORKDIR /app
+
+CMD [ "npm", "run", "test" ]
+
 FROM base AS runner
 
 WORKDIR /app
