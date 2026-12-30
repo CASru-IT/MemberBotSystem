@@ -54,6 +54,12 @@ WORKDIR /app
 
 CMD ["npx", "biome", "lint"]
 
+FROM dev-deps AS typecheck
+
+WORKDIR /app
+
+CMD ["npm", "run", "typecheck"]
+
 FROM base AS runner
 
 WORKDIR /app
