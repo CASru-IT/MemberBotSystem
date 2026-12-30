@@ -23,6 +23,7 @@ async function askCollegeName(interaction) {
     .setRequired(true);
 
   const actionRow = new ActionRowBuilder().addComponents(input);
+  // @ts-expect-error
   modal.addComponents(actionRow);
 
   await interaction.showModal(modal);

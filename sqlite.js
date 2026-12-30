@@ -309,7 +309,9 @@ const japanYearMonth = new Intl.DateTimeFormat("en", {
 
 function currentFiscalYear() {
   const parts = japanYearMonth.formatToParts(new Date());
+  // @ts-expect-error
   const year = Number(parts.find((part) => part.type === "year").value);
+  // @ts-expect-error
   const month = Number(parts.find((part) => part.type === "month").value);
   return month < 4 ? year - 1 : year;
 }

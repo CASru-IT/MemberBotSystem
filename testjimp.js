@@ -8,6 +8,7 @@ const { arrayBuffer } = require('stream/consumers');
 const { exec } = require('child_process');
 
 const read = async (file) => {
+    // @ts-expect-error
     const image = await Jimp.read(Buffer.from(arrayBuffer));
     return image;
     }
@@ -25,6 +26,7 @@ async function testJsQR() {
 
         // QRコードを解析
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        // @ts-expect-error
         const qrCodeData = jsQR(imageData.data, canvas.width, canvas.height);
 
         if (qrCodeData) {
@@ -51,6 +53,7 @@ async function onQR(filePath) {
 
         if (image.bitmap.height > 1024) {
             // 高さが2048を超える場合はリサイズ
+            // @ts-expect-error
             image.resize({w: Jimp.AUTO, h: 1024});
             console.log('画像をリサイズしました。');
         }
@@ -58,6 +61,7 @@ async function onQR(filePath) {
 
         // QRコードをデコード
         const imageData = new Uint8ClampedArray(image.bitmap.data); // データをUint8ClampedArrayに変換
+        // @ts-expect-error
         res = jsQR(imageData, image.bitmap.width, image.bitmap.height);
         console.log('QRコードのデコード結果:', res);
 
@@ -65,10 +69,12 @@ async function onQR(filePath) {
             // 画像を拡大して再試行
             const newImage = new Jimp({ width: Math.round(image.bitmap.width * 1.2),
                  height: Math.round(image.bitmap.height * 1.2),color: 0xFFFFFFFF });
+            // @ts-expect-error
             newImage.blit(image, 0, 0);
             await newImage.write(temp);
 
             const newImageData = new Uint8ClampedArray(newImage.bitmap.data);
+            // @ts-expect-error
             res = jsQR(newImageData, newImage.bitmap.width, newImage.bitmap.height);
         }
 

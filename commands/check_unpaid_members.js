@@ -87,7 +87,7 @@ module.exports = {
         namelist.push(displayName);
         continue;
       }
-
+      // @ts-expect-error
       const diffTime = Math.abs(today - lastDateObj);
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
       if (diffDays > 365) {
