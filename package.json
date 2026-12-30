@@ -8,7 +8,7 @@
     "format": "biome format --write",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage --coverage.include='**/*.{js,ts}' --coverage.reporter='json-summary'"
+    "test:coverage": "vitest run --coverage --coverage.include='**/*.{js,ts}' --coverage.reporter='json-summary' --coverage.reporter='json'"
   },
   "author": "",
   "license": "ISC",
