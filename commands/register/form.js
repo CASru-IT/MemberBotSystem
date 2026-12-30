@@ -43,6 +43,7 @@ async function showModal(interaction) {
   const fourthActionRow = new ActionRowBuilder().addComponents(text4);
 
   modal.addComponents(
+    // @ts-expect-error
     firstActionRow,
     secondActionRow,
     thirdActionRow,

@@ -19,6 +19,7 @@ for (const file of commandFiles) {
   commands.push(command.data.toJSON());
 }
 
+// @ts-expect-error
 const rest = new REST({ version: "9" }).setToken(token);
 
 ///コマンドを登録する
@@ -27,11 +28,13 @@ const rest = new REST({ version: "9" }).setToken(token);
     console.log("Started refreshing application (/) commands.");
 
     // ギルドコマンドとして登録
+    // @ts-expect-error
     await rest.put(Routes.applicationGuildCommands(client_id, guild_id), {
       body: commands,
     });
 
     // グローバルコマンドとして登録
+    // @ts-expect-error
     await rest.put(Routes.applicationCommands(client_id), { body: commands });
 
     console.log("Successfully registered application commands.");

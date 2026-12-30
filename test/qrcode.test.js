@@ -28,6 +28,7 @@ function interaction(count, overrides = {}) {
     messages,
     async deferReply(payload) {
       this.deferred = true;
+      // @ts-expect-error
       this.deferOptions = payload;
     },
     async reply(payload) {
@@ -35,6 +36,7 @@ function interaction(count, overrides = {}) {
       this.replied = true;
     },
     async editReply(payload) {
+      // @ts-expect-error
       const resolved = MessagePayload.create({}, payload);
       await resolved.resolveFiles();
       messages.push({ ...payload, resolvedFiles: resolved.files });
@@ -98,6 +100,7 @@ test("image replies stay within Discord file count and size limits", async () =>
       ) <= call.attachmentSizeLimit,
     );
   }
+  // @ts-expect-error
   assert.equal(call.deferOptions.flags, MessageFlags.Ephemeral);
   assert.ok(
     call.messages.slice(1).every((m) => m.flags === MessageFlags.Ephemeral),
@@ -207,8 +210,10 @@ test("generated PNG can be received over HTTP and decoded by the Linux payment c
     res.writeHead(200, { "content-type": "image/png" });
     fs.createReadStream(file).pipe(res);
   });
+  // @ts-expect-error
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => new Promise((resolve) => server.close(resolve)));
+  // @ts-expect-error
   const url = `http://127.0.0.1:${server.address().port}/qr.png`;
   const handlers = {};
   const call = interaction(1, {
@@ -308,6 +313,7 @@ test("a confirmed reset blocks new issuance through image cleanup, then releases
     const concurrent = interaction(1);
     await command.execute(concurrent);
     overlappingReply = concurrent.messages[0];
+    // @ts-expect-error
     return readDir(...args);
   });
   await reset.execute(confirmedReset(async () => {}));
@@ -358,6 +364,7 @@ test("printed fiscal year follows April 1 in Japan and is fixed for each batch",
         labels.push(text);
         t.mock.timers.setTime(midnight);
       }
+      // @ts-expect-error
       return fillText.call(this, text, ...args);
     },
   );

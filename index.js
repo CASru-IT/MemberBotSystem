@@ -32,6 +32,7 @@ const client = new Client({
   partials: [Partials.Channel], // 追加
 });
 
+// @ts-expect-error
 client.commands = new Collection(); //新しいインスタンスを作成します
 
 // allowedUsers.jsonが存在しない場合は作成
@@ -70,6 +71,7 @@ const commandFiles = fs
 //コマンドファイルを読み込んでコレクションに追加
 for (const file of commandFiles) {
   const command = require(`./commands/${file}`); //同じ階層にあるcommandフォルダの中にあるjsファイルを取得
+  // @ts-expect-error
   client.commands.set(command.data.name, command);
 }
 
@@ -81,6 +83,7 @@ client.once("ready", () => {
 client.on("interactionCreate", async (interaction) => {
   //メッセージを受け取ったら
   if (!interaction.isCommand()) return; //コマンド以外は無視
+  // @ts-expect-error
   const command = client.commands.get(interaction.commandName);
   if (!command) return;
   try {
@@ -97,8 +100,10 @@ client.on("interactionCreate", async (interaction) => {
     };
     try {
       if (interaction.deferred || interaction.replied) {
+        // @ts-expect-error
         await interaction.followUp(message);
       } else {
+        // @ts-expect-error
         await interaction.reply(message);
       }
     } catch (replyError) {

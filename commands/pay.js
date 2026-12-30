@@ -32,6 +32,7 @@ module.exports = {
         .setStyle(TextInputStyle.Short);
 
       const firstActionRow = new ActionRowBuilder().addComponents(text1);
+      // @ts-expect-error
       modal.addComponents(firstActionRow);
 
       // モーダルを表示

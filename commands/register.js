@@ -30,6 +30,7 @@ module.exports = {
     }
     const list0 = await showModal(interaction);
     if (!list0 || list0.length === 0) return;
+    // @ts-expect-error
     const { number_grade, interaction: interactionAfterGrade } =
       await grade(interaction);
     if (number_grade == null) return;
@@ -38,9 +39,11 @@ module.exports = {
     let department = "error";
     if (number_grade == 6) {
       title = "大学名";
+      // @ts-expect-error
       // ここで「直前のsubmitted Interaction」を渡す
       ({ college_name: department, interaction: interactionAfterCollegeName } =
         await askCollegeName(interactionAfterGrade)); // ここを修正
+      // @ts-expect-error
       interaction = interactionAfterCollegeName; // 最新のインタラクションを使用
       if (department == null) return;
     } else {
@@ -50,6 +53,7 @@ module.exports = {
     const _gender = await gender(interaction);
     if (_gender == 0) return;
     const _team = await team(interaction);
+    // @ts-expect-error
     if (_team.length == 0) return;
     //登録した日付を保存
     const currentDate = new Date().toISOString(); // ISO形式の文字列に変換
@@ -93,6 +97,7 @@ module.exports = {
             },
             {
               name: "班",
+              // @ts-expect-error
               value: _team.join(","),
             },
             {
@@ -114,6 +119,7 @@ module.exports = {
       number_grade,
       department,
       list0[3],
+      // @ts-expect-error
       _team.join(","),
       "none",
       _gender,

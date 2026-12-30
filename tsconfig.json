@@ -12,8 +12,8 @@
     "useUnknownInCatchVariables": false,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "types": ["node"],
+    "types": ["node"]
   },
   "include": ["./**/*.js", "./**/*.d.ts"],
-  "exclude": ["node_modules", "dist", "botsu/**/*.js"],
+  "exclude": ["node_modules", "dist", "botsu/**/*.js"]
 }

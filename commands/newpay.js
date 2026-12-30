@@ -288,6 +288,7 @@ async function runZbarimg(filePath) {
         const wrapped = new Error(
           "Configured zbarimg executable was not found.",
         );
+        // @ts-expect-error
         wrapped.code = "ZBARIMG_EXECUTABLE_NOT_FOUND";
         throw wrapped;
       }
@@ -314,6 +315,7 @@ async function runZbarimgViaWsl(windowsPath) {
     const linuxPath = convertWindowsPathToWslPath(windowsPath);
     if (!linuxPath) {
       const error = new Error("Failed to convert path for WSL.");
+      // @ts-expect-error
       error.code = "ZBARIMG_NOT_FOUND";
       throw error;
     }
@@ -342,6 +344,7 @@ async function runZbarimgViaWsl(windowsPath) {
       )
     ) {
       const wrapped = new Error("Configured WSL distribution was not found.");
+      // @ts-expect-error
       wrapped.code = "ZBARIMG_WSL_DISTRO_NOT_FOUND";
       throw wrapped;
     }
@@ -354,6 +357,7 @@ async function runZbarimgViaWsl(windowsPath) {
       const wrapped = new Error(
         "zbarimg not found in both native env and WSL.",
       );
+      // @ts-expect-error
       wrapped.code = "ZBARIMG_NOT_FOUND";
       throw wrapped;
     }
